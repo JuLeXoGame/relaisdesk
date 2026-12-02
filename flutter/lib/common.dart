@@ -2334,8 +2334,17 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
         i++;
         break;
       case '--password':
-        password = args[i + 1];
-        i++;
+        if (i + 1 < args.length) {
+          password = args[i + 1];
+          i++;
+        }
+        break;
+      case '--connect-password-file':
+      case '--password-file':
+        if (i + 1 < args.length) {
+          password = readAndDeletePasswordFile_(args[i + 1]);
+          i++;
+        }
         break;
       case '--switch_uuid':
         switchUuid = args[i + 1];

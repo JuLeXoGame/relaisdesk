@@ -1339,7 +1339,11 @@ pub fn session_add(
 
     LocalConfig::set_remote_id(&id);
 
-    let mut preset_password = password.clone();
+    let mut preset_password = if password.is_empty() && !is_shared_password {
+        crate::core_main::take_pending_connect_password(id).unwrap_or_default()
+    } else {
+        password.clone()
+    };
     let shared_password = if is_shared_password {
         // To achieve a flexible password application order, we don't treat shared password as a preset password.
         preset_password = Default::default();

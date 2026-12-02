@@ -137,10 +137,10 @@ fn spawn_tracker(binding: Binding) -> ResultType<Tracker> {
                     // unconnected interventions when it stops.
                     break;
                 }
-                let event = if finished {
-                    "closed"
-                } else if connected && !sent_connected {
+                let event = if connected && !sent_connected {
                     "connected"
+                } else if finished {
+                    "closed"
                 } else {
                     wake.notified().await;
                     continue;
@@ -171,7 +171,7 @@ fn spawn_tracker(binding: Binding) -> ResultType<Tracker> {
                 if event == "connected" {
                     sent_connected = true;
                 }
-                if finished {
+                if event == "closed" {
                     break;
                 }
             }

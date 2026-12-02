@@ -145,7 +145,21 @@ pub fn start(args: &mut [String]) {
             return;
         };
         let id = id.to_owned();
-        let pass = iter.next().unwrap_or(&"".to_owned()).clone();
+        let raw_pass = iter.next().unwrap_or(&"".to_owned()).clone();
+        let pass = if raw_pass == "--connect-password-file" || raw_pass == "--password-file" {
+            if let Some(path) = iter.next() {
+                let content = std::fs::read_to_string(path)
+                    .unwrap_or_default()
+                    .trim()
+                    .to_owned();
+                let _ = std::fs::remove_file(path);
+                content
+            } else {
+                String::new()
+            }
+        } else {
+            raw_pass
+        };
         let args: Vec<String> = iter.map(|x| x.clone()).collect();
         frame.set_title(&id);
         frame.register_behavior("native-remote", move || {

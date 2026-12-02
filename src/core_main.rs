@@ -848,10 +848,47 @@ fn import_config(path: &str) {
 /// If it returns [`None`], then the process will terminate, and flutter gui will not be started.
 /// If it returns [`Some`], then the process will continue, and flutter gui will be started.
 #[cfg(feature = "flutter")]
+fn percent_encode_uri_component(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for byte in input.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(byte as char);
+            }
+            _ => {
+                use std::fmt::Write;
+                let _ = write!(&mut out, "%{byte:02X}");
+            }
+        }
+    }
+    out
+}
+
+#[cfg(feature = "flutter")]
+static PENDING_CONNECT_PASSWORD: std::sync::Mutex<Option<(String, String, std::time::Instant)>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(feature = "flutter")]
+pub(crate) fn take_pending_connect_password(target_id: &str) -> Option<String> {
+    let mut guard = PENDING_CONNECT_PASSWORD.lock().ok()?;
+    let (id, pwd, created_at) = guard.take()?;
+    if created_at.elapsed() <= std::time::Duration::from_secs(60)
+        && id == target_id.trim()
+        && !pwd.is_empty()
+    {
+        Some(pwd)
+    } else {
+        None
+    }
+}
+
+#[cfg(feature = "flutter")]
 fn core_main_invoke_new_connection(mut args: std::env::Args) -> Option<Vec<String>> {
     let mut authority = None;
     let mut id = None;
     let mut param_array = vec![];
+    let mut password_from_file: Option<String> = None;
+    let mut password_file_to_remove: Option<String> = None;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--connect" | "--play" | "--file-transfer" | "--view-camera" | "--port-forward"
@@ -861,7 +898,25 @@ fn core_main_invoke_new_connection(mut args: std::env::Args) -> Option<Vec<Strin
             }
             "--password" => {
                 if let Some(password) = args.next() {
-                    param_array.push(format!("password={password}"));
+                    param_array.push(format!(
+                        "password={}",
+                        percent_encode_uri_component(&password)
+                    ));
+                }
+            }
+            "--connect-password-file" | "--password-file" => {
+                if let Some(path) = args.next() {
+                    if let Ok(content) = std::fs::read_to_string(&path) {
+                        let password = content.trim().to_owned();
+                        if !password.is_empty() {
+                            param_array.push(format!(
+                                "password={}",
+                                percent_encode_uri_component(&password)
+                            ));
+                            password_from_file = Some(password);
+                        }
+                    }
+                    password_file_to_remove = Some(path);
                 }
             }
             "--relay" => {
@@ -877,6 +932,7 @@ fn core_main_invoke_new_connection(mut args: std::env::Args) -> Option<Vec<Strin
         }
     }
     let mut uni_links = Default::default();
+    let mut resolved_id: Option<String> = None;
     if let Some(authority) = authority {
         if let Some(mut id) = id {
             let app_name = crate::get_app_name();
@@ -884,6 +940,7 @@ fn core_main_invoke_new_connection(mut args: std::env::Args) -> Option<Vec<Strin
             if id.ends_with(&ext) {
                 id = id.replace(&ext, "");
             }
+            resolved_id = Some(id.clone());
             let params = param_array.join("&");
             let params_flag = if params.is_empty() { "" } else { "?" };
             uni_links = format!(
@@ -897,32 +954,49 @@ fn core_main_invoke_new_connection(mut args: std::env::Args) -> Option<Vec<Strin
         }
     }
     if uni_links.is_empty() {
+        if let Some(path) = password_file_to_remove {
+            let _ = std::fs::remove_file(path);
+        }
         return None;
     }
 
-    #[cfg(target_os = "linux")]
-    return try_send_by_dbus(uni_links);
-
-    #[cfg(windows)]
-    {
-        use winapi::um::winuser::WM_USER;
-        let res = crate::platform::send_message_to_hnwd(
-            &crate::platform::FLUTTER_RUNNER_WIN32_WINDOW_CLASS,
-            &crate::get_app_name(),
-            (WM_USER + 2) as _, // referred from unilinks desktop pub
-            uni_links.as_str(),
-            false,
-        );
-        return if res { None } else { Some(Vec::new()) };
+    let res: Option<Vec<String>> = {
+        #[cfg(target_os = "linux")]
+        {
+            try_send_by_dbus(uni_links)
+        }
+        #[cfg(windows)]
+        {
+            use winapi::um::winuser::WM_USER;
+            let sent = crate::platform::send_message_to_hnwd(
+                &crate::platform::FLUTTER_RUNNER_WIN32_WINDOW_CLASS,
+                &crate::get_app_name(),
+                (WM_USER + 2) as _, // referred from unilinks desktop pub
+                uni_links.as_str(),
+                false,
+            );
+            if sent { None } else { Some(Vec::new()) }
+        }
+        #[cfg(target_os = "macos")]
+        {
+            if crate::ipc::send_url_scheme(uni_links).is_err() {
+                Some(Vec::new())
+            } else {
+                None
+            }
+        }
+    };
+    if let Some(path) = password_file_to_remove {
+        let _ = std::fs::remove_file(path);
     }
-    #[cfg(target_os = "macos")]
-    {
-        return if let Err(_) = crate::ipc::send_url_scheme(uni_links) {
-            Some(Vec::new())
-        } else {
-            None
-        };
+    if res.is_some() {
+        if let (Some(target_id), Some(pwd)) = (resolved_id, password_from_file) {
+            if let Ok(mut guard) = PENDING_CONNECT_PASSWORD.lock() {
+                *guard = Some((target_id, pwd, std::time::Instant::now()));
+            }
+        }
     }
+    res
 }
 
 #[cfg(all(target_os = "linux", feature = "flutter"))]
@@ -957,6 +1031,7 @@ fn is_user_main_ipc_scope_cli_command(args: &[String]) -> bool {
     matches!(
         args.first().map(String::as_str),
         Some("--password")
+            | Some("--password-file")
             | Some("--set-unlock-pin")
             | Some("--get-id")
             | Some("--set-id")

@@ -15,3 +15,15 @@ String get screenInfo_ => '';
 final isWebOnWindows_ = false;
 final isWebOnLinux_ = false;
 final isWebOnMacOS_ = false;
+
+String readAndDeletePasswordFile_(String path) {
+  final pwdFile = File(path);
+  var content = '';
+  try {
+    content = pwdFile.readAsStringSync().trim();
+  } catch (_) {}
+  try {
+    pwdFile.deleteSync();
+  } catch (_) {}
+  return content;
+}
