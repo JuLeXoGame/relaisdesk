@@ -1340,7 +1340,16 @@ pub fn session_add(
     LocalConfig::set_remote_id(&id);
 
     let mut preset_password = if password.is_empty() && !is_shared_password {
-        crate::core_main::take_pending_connect_password(id).unwrap_or_default()
+        // core_main (and the one-shot password file read from the command
+        // line) only exists on desktop; mobile never has a pending password.
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        {
+            crate::core_main::take_pending_connect_password(id).unwrap_or_default()
+        }
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        {
+            String::new()
+        }
     } else {
         password.clone()
     };
