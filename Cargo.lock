@@ -3797,7 +3797,7 @@ dependencies = [
  "rustls-platform-verifier",
  "serde 1.0.228",
  "serde_derive",
- "serde_json 1.0.118",
+ "serde_json 1.0.157",
  "sha2 0.10.8",
  "smithay-client-toolkit 0.20.0",
  "socket2 0.3.19",
@@ -3814,7 +3814,7 @@ dependencies = [
  "tungstenite",
  "url",
  "uuid",
- "webpki-roots 1.0.10",
+ "webpki-roots 1.0.12",
  "webrtc",
  "whoami",
  "winapi",
@@ -3965,7 +3965,7 @@ dependencies = [
  "log",
  "serde 1.0.228",
  "serde_derive",
- "serde_json 1.0.118",
+ "serde_json 1.0.157",
 ]
 
 [[package]]
@@ -4013,7 +4013,7 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "tower-service",
- "webpki-roots 1.0.10",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]
@@ -6005,7 +6005,7 @@ checksum = "38731fa859ef679f1aec66ca9562165926b442f298467f76f5990f431efe87dc"
 dependencies = [
  "serde 1.0.228",
  "serde_derive",
- "serde_json 1.0.118",
+ "serde_json 1.0.157",
 ]
 
 [[package]]
@@ -7195,7 +7195,7 @@ dependencies = [
  "rustls-native-certs",
  "rustls-pki-types",
  "serde 1.0.228",
- "serde_json 1.0.118",
+ "serde_json 1.0.157",
  "serde_urlencoded",
  "sync_wrapper",
  "tokio",
@@ -7209,7 +7209,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
- "webpki-roots 1.0.10",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]
@@ -7312,7 +7312,7 @@ dependencies = [
  "rustls",
  "sansio",
  "serde 1.0.228",
- "serde_json 1.0.118",
+ "serde_json 1.0.157",
  "unicase",
  "url",
  "x509-parser 0.16.0",
@@ -7677,7 +7677,7 @@ dependencies = [
  "scrap",
  "serde 1.0.228",
  "serde_derive",
- "serde_json 1.0.118",
+ "serde_json 1.0.157",
  "serde_repr",
  "sha2 0.10.8",
  "shared_memory",
@@ -7955,7 +7955,7 @@ dependencies = [
  "pkg-config",
  "repng",
  "serde 1.0.228",
- "serde_json 1.0.118",
+ "serde_json 1.0.157",
  "target_build_utils",
  "tracing",
  "webm",
@@ -8068,13 +8068,15 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.118"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d947f6b3163d8857ea16c4fa0dd4840d52f3041039a85decd46867eb1abef2e4"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa 1.0.11",
- "ryu",
+ "memchr",
  "serde 1.0.228",
+ "serde_core",
+ "zmij",
 ]
 
 [[package]]
@@ -10032,14 +10034,14 @@ version = "0.26.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "521bc38abb08001b01866da9f51eb7c5d647a19260e00054a8c7fd5f9e57f7a9"
 dependencies = [
- "webpki-roots 1.0.10",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]
 name = "webpki-roots"
-version = "1.0.10"
+version = "1.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c1c8e20c8a38fc7d65abfe74eb7280e4aa667e8eec8bc84996d2874810748d9"
+checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
 dependencies = [
  "rustls-pki-types",
 ]
@@ -11508,6 +11510,12 @@ name = "zlib-rs"
 version = "0.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112"
+
+[[package]]
+name = "zmij"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zopfli"
