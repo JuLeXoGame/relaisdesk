@@ -508,6 +508,20 @@ jobs:
           head -n 100 "${VCPKG_ROOT}/buildtrees/ffmpeg/build-${{ matrix.job.vcpkg-triplet }}-rel-out.log" || true
         shell: bash
 
+      - name: Ensure unzip is available
+        # Since the 2026-12-07 Windows runner images, unzip is no longer on the bash PATH and
+        # subosito/flutter-action's setup.sh can no longer extract the Flutter SDK.
+        shell: pwsh
+        run: |
+          if (Get-Command unzip -ErrorAction SilentlyContinue) {
+            Write-Host "unzip already available: $((Get-Command unzip).Source)"
+            exit 0
+          }
+          choco install unzip -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & "C:\ProgramData\chocolatey\bin\unzip.exe" -v | Select-Object -First 1
+
       - name: Build rustdesk
         id: build
         shell: bash
