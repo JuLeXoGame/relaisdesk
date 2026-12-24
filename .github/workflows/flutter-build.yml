@@ -802,7 +802,10 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg
+          # Homebrew LLVM is not used by this job (it is keg-only and never put on PATH; the build
+          # uses Apple's clang). Since Intel macOS became Homebrew Tier 3 there is no bottle for it,
+          # so installing it rebuilt LLVM from source for hours and then failed.
+          brew install create-dmg
           # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
