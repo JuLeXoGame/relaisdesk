@@ -167,6 +167,20 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: Ensure unzip is available
+        # Since the 2026-12-07 Windows runner images, unzip is no longer on the bash PATH and
+        # subosito/flutter-action's setup.sh can no longer extract the Flutter SDK.
+        shell: pwsh
+        run: |
+          if (Get-Command unzip -ErrorAction SilentlyContinue) {
+            Write-Host "unzip already available: $((Get-Command unzip).Source)"
+            exit 0
+          }
+          choco install unzip -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & "C:\ProgramData\chocolatey\bin\unzip.exe" -v | Select-Object -First 1
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
@@ -494,6 +508,20 @@ jobs:
           head -n 100 "${VCPKG_ROOT}/buildtrees/ffmpeg/build-${{ matrix.job.vcpkg-triplet }}-rel-out.log" || true
         shell: bash
 
+      - name: Ensure unzip is available
+        # Since the 2026-12-07 Windows runner images, unzip is no longer on the bash PATH and
+        # subosito/flutter-action's setup.sh can no longer extract the Flutter SDK.
+        shell: pwsh
+        run: |
+          if (Get-Command unzip -ErrorAction SilentlyContinue) {
+            Write-Host "unzip already available: $((Get-Command unzip).Source)"
+            exit 0
+          }
+          choco install unzip -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & "C:\ProgramData\chocolatey\bin\unzip.exe" -v | Select-Object -First 1
+
       - name: Build rustdesk
         id: build
         shell: bash
@@ -774,7 +802,10 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg
+          # Homebrew LLVM is not used by this job (it is keg-only and never put on PATH; the build
+          # uses Apple's clang). Since Intel macOS became Homebrew Tier 3 there is no bottle for it,
+          # so installing it rebuilt LLVM from source for hours and then failed.
+          brew install create-dmg
           # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
